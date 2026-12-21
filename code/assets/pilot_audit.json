@@ -1,0 +1,189 @@
+{
+  "emotion6": {
+    "images": 1980,
+    "unreadable": 0,
+    "exact_duplicate_files": 0,
+    "duplicated_paths": 0,
+    "missing_annotations": 0,
+    "out_of_range_probabilities": 0,
+    "nonunit_distribution_rows": 0,
+    "probability_mass": {
+      "anger": 0.0398,
+      "disgust": 0.10818,
+      "fear": 0.14115,
+      "joy": 0.22982,
+      "sadness": 0.15553,
+      "surprise": 0.12947,
+      "neutral": 0.19605
+    },
+    "dominant_class_counts": {
+      "anger": 31,
+      "disgust": 245,
+      "fear": 329,
+      "joy": 638,
+      "sadness": 308,
+      "surprise": 104,
+      "neutral": 325
+    },
+    "search_keyword_counts": {
+      "disgust": 330,
+      "surprise": 330,
+      "fear": 330,
+      "joy": 330,
+      "sadness": 330,
+      "anger": 330
+    },
+    "width_range": [
+      287,
+      640
+    ],
+    "height_range": [
+      178,
+      640
+    ],
+    "tied_dominant_labels": 85,
+    "archive_sha256": "946474a91c0b8859a9a76253593de1d1788b66746b541c730758e2a3f693753d"
+  },
+  "survey": {
+    "total_submissions": 21,
+    "consenting_submissions": 19,
+    "excluded_nonconsent": 2,
+    "distinct_scenes": 5,
+    "scene_ratings": 95,
+    "age_groups": {
+      "18\u201324": 17,
+      "25\u201334": 2
+    },
+    "color_influence_opinion": {
+      "Yes, strongly": 14,
+      "Not sure": 2,
+      "Yes, sometimes": 3
+    },
+    "individual_differences_opinion": {
+      "Yes": 17,
+      "Not sure": 1,
+      "No": 1
+    },
+    "emotion_counts": {
+      "S1": {
+        "Happiness": 0,
+        "Sadness": 14,
+        "Fear": 11,
+        "Anger": 1,
+        "Calmness": 4,
+        "Romance": 1,
+        "Loneliness": 6,
+        "Tension": 5,
+        "Neutral": 1
+      },
+      "S2": {
+        "Happiness": 3,
+        "Sadness": 2,
+        "Fear": 13,
+        "Anger": 3,
+        "Calmness": 3,
+        "Romance": 1,
+        "Loneliness": 5,
+        "Tension": 5,
+        "Neutral": 4
+      },
+      "S3": {
+        "Happiness": 8,
+        "Sadness": 2,
+        "Fear": 3,
+        "Anger": 3,
+        "Calmness": 6,
+        "Romance": 9,
+        "Loneliness": 1,
+        "Tension": 6,
+        "Neutral": 3
+      },
+      "S4": {
+        "Happiness": 0,
+        "Sadness": 2,
+        "Fear": 8,
+        "Anger": 2,
+        "Calmness": 11,
+        "Romance": 1,
+        "Loneliness": 8,
+        "Tension": 2,
+        "Neutral": 3
+      },
+      "S5": {
+        "Happiness": 0,
+        "Sadness": 2,
+        "Fear": 14,
+        "Anger": 7,
+        "Calmness": 0,
+        "Romance": 1,
+        "Loneliness": 5,
+        "Tension": 8,
+        "Neutral": 1
+      }
+    },
+    "mean_intensity": {
+      "S1": 2.947,
+      "S2": 3.526,
+      "S3": 3.421,
+      "S4": 3.316,
+      "S5": 3.526
+    },
+    "color_counts": {
+      "S1": {
+        "Black / Dark tones": 6,
+        "Blue": 5,
+        "Green": 7,
+        "Mixed colors": 0,
+        "Orange": 0,
+        "Purple": 0,
+        "Red": 1,
+        "White / Light tones": 0,
+        "Yellow": 0
+      },
+      "S2": {
+        "Black / Dark tones": 1,
+        "Blue": 13,
+        "Green": 0,
+        "Mixed colors": 2,
+        "Orange": 0,
+        "Purple": 1,
+        "Red": 0,
+        "White / Light tones": 1,
+        "Yellow": 1
+      },
+      "S3": {
+        "Black / Dark tones": 0,
+        "Blue": 0,
+        "Green": 17,
+        "Mixed colors": 1,
+        "Orange": 0,
+        "Purple": 0,
+        "Red": 1,
+        "White / Light tones": 0,
+        "Yellow": 0
+      },
+      "S4": {
+        "Black / Dark tones": 1,
+        "Blue": 0,
+        "Green": 0,
+        "Mixed colors": 0,
+        "Orange": 1,
+        "Purple": 0,
+        "Red": 0,
+        "White / Light tones": 0,
+        "Yellow": 17
+      },
+      "S5": {
+        "Black / Dark tones": 0,
+        "Blue": 0,
+        "Green": 0,
+        "Mixed colors": 0,
+        "Orange": 1,
+        "Purple": 0,
+        "Red": 17,
+        "White / Light tones": 0,
+        "Yellow": 1
+      }
+    }
+  }
+}
