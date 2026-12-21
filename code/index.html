@@ -1,0 +1,120 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ChromaticMind · Scene analysis</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f4f2ec;color:#172f30;font:16px system-ui,sans-serif}header,main{max-width:1160px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #b5bfb8}a{color:inherit}h1,h2{font-family:Georgia,serif;font-weight:400}h1{font-size:clamp(42px,6vw,74px);letter-spacing:-.05em;margin:26px 0 6px}h2{font-size:28px;margin:0 0 15px}.intro{max-width:670px;line-height:1.5}.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px}.card{background:#fffdf7;border:1px solid #c9cfc8;border-radius:12px;padding:22px;margin:12px 0}.image{background:#18292a;border-radius:7px;height:300px;display:grid;place-items:center;overflow:hidden}.image img{max-width:100%;max-height:300px}.bar{height:8px;border-radius:6px;background:#e4e9e1}.bar i{display:block;background:#36796f;height:100%;border-radius:6px}.metric{margin:14px 0}.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}.action,button,select{display:inline-block;background:#214f4d;color:white;border:0;padding:11px 15px;border-radius:6px;font:inherit;cursor:pointer}button,select{color:#203f3c;background:#e4ece6}select{width:100%}.actions{margin:15px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.swatches{display:flex;height:34px;border-radius:5px;overflow:hidden}.sub{color:#52655e;font-size:14px;line-height:1.5}ol{padding-left:22px}li{margin:10px 0}input{max-width:100%}#msg{min-height:22px;color:#324d45}summary{cursor:pointer}.drag{outline:3px dashed #469b82}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e99a44}@media(max-width:730px){.grid{grid-template-columns:1fr;gap:0}header,main{padding:16px}}</style>
+<header><strong>ChromaticMind</strong><a href="/study">Research findings ↗</a></header><main><h1>Does color change the prediction?</h1><p class=intro>Compare the same scene in color and grayscale. Each bar shows an estimated share of viewer responses using Emotion6 categories.</p>
+<div class=grid><section><div class=card id=drop><h2>Scene</h2><div class=image><img id=preview alt="Selected scene"></div><div class=actions id=actions><input aria-label="Choose scene image" id=file type=file accept="image/jpeg,image/png,image/webp"><button id=sample>Try portrait</button><button id=filmExample>Try a film frame</button></div><p><label><input type=checkbox id=gray> Show grayscale prediction</label></p><div id=msg role=status>Choose or drop an image, or try the example.</div></div>
+<div class=card><h2>Color profile</h2><div id=palette class=swatches></div><div id=color></div></div></section><section><div class=card><h2>Predicted emotions</h2><label for=kind>Model</label><select id=kind disabled></select><div id=scores></div><p class=sub>Shares sum to 100% before rounding. These predictions are estimates. No viewers rated the uploaded image here.</p></div><div class=card><h2>Hybrid model’s fuzzy rules</h2><p class=sub>Top three of the hybrid model’s 27 rules. Weight measures activation within its color branch.</p><ol id=rules></ol></div></section></div><p class="sub">Built-in film still from <i>Big Buck Bunny</i>, © 2008 Blender Foundation / www.bigbuckbunny.org. Frame extracted and resized under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></main>
+<script id="app">
+const el = id => document.getElementById(id);
+const pct = value => (100 * value).toFixed(1) + '%';
+let original, data, photoURL, request = 0;
+
+function bars(labels, values) {
+  return labels.map((label, i) =>
+    '<div class="metric"><div class="row"><span>' + label + '</span><b>' +
+    pct(values[i]) + '</b></div><div class="bar"><i style="width:' +
+    pct(values[i]) + '"></i></div></div>').join('');
+}
+
+function displayScores() {
+  const values = data.scores[el('kind').value];
+  const order = values.map((value, i) => i).sort((a, b) => values[b] - values[a]);
+  el('scores').innerHTML = bars(order.map(i => data.classes[i]), order.map(i => values[i]));
+}
+
+function display(result) {
+  original = result;
+  el('gray').checked = false;
+  el('preview').style.filter = '';
+  render(result);
+}
+function render(result) {
+  const chosen = el('kind').value;
+  data = result;
+  const options = Object.keys(data.scores).map(name =>
+    new Option(name === data.winner ? name + ' · validation selection' : name, name));
+  el('kind').replaceChildren(...options);
+  el('kind').value = chosen || data.winner;
+  el('kind').disabled = false;
+  displayScores();
+  el('color').innerHTML = bars(['Lightness', 'Saturation', 'Warm-color coverage', 'Lightness contrast'], data.features);
+  el('palette').replaceChildren(...data.palette.map(color => {
+    const swatch = document.createElement('div');
+    swatch.style.background = color.hex;
+    swatch.style.flex = color.share;
+    swatch.title = color.hex + ' · ' + pct(color.share);
+    return swatch;
+  }));
+  el('rules').replaceChildren(...data.rules.map(rule => {
+    const line = document.createElement('li');
+    line.textContent = rule.terms[0] + ' lightness, ' + rule.terms[1] +
+      ' saturation, ' + rule.terms[2] + ' warmth · ' + pct(rule.weight);
+    return line;
+  }));
+}
+
+el('gray').onchange = () => {
+  if (!original) return;
+  el('preview').style.filter = el('gray').checked ? 'grayscale(1)' : '';
+  render(el('gray').checked ? original.gray : original);
+};
+async function analyze(blob, title) {
+  original = null;
+  el('preview').style.filter = '';
+  el('gray').checked = false;
+  const token = ++request;
+  el('msg').textContent = 'Analyzing ' + title + '…';
+  el('kind').disabled = true;
+  for (const id of ['scores','palette','color','rules']) el(id).replaceChildren();
+  if (photoURL) URL.revokeObjectURL(photoURL);
+  photoURL = URL.createObjectURL(blob);
+  el('preview').src = photoURL;
+  try {
+    const response = await fetch('/analyze', {method: 'POST', body: blob});
+    const result = await response.json();
+    if (token !== request) return;
+    if (!response.ok) throw Error(result.error);
+    display(result);
+    el('msg').textContent = title + ' · analyzed locally';
+  } catch (error) {
+    if (token === request) el('msg').textContent = error.message;
+  }
+}
+
+async function example(path='/example.jpg', title='Grace Hopper · US Navy photograph') {
+  const before = request;
+  try {
+    const response = await fetch(path);
+    if (!response.ok) throw Error('Example unavailable');
+    const blob = await response.blob();
+    if (before === request) analyze(blob, title);
+  } catch (error) {
+    if (before === request) el('msg').textContent = error.message;
+  }
+}
+
+el('kind').onchange = displayScores;
+if (el('snapshot')) {
+  const snapshot = JSON.parse(el('snapshot').textContent);
+  el('preview').src = 'data:image/jpeg;base64,' + snapshot.photo;
+  el('actions').style.display = 'none';
+  el('msg').textContent = 'Saved analysis · switch models to compare predictions for this image.';
+  display(snapshot.data);
+} else {
+  el('file').onchange = event => {
+    const file = event.target.files[0];
+    if (file) analyze(file, file.name);
+  };
+  el('sample').onclick = () => example();
+  el('filmExample').onclick = () => example('/film.jpg', 'Big Buck Bunny · Blender Foundation · bigbuckbunny.org · CC BY 3.0');
+  const drop = el('drop');
+  drop.ondragover = event => { event.preventDefault(); drop.classList.add('drag'); };
+  drop.ondragleave = () => drop.classList.remove('drag');
+  drop.ondrop = event => {
+    event.preventDefault();
+    drop.classList.remove('drag');
+    const file = event.dataTransfer.files[0];
+    if (file) analyze(file, file.name);
+  };
+  el('filmExample').click();
+}
+</script></html>

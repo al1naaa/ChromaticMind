@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChromaticMind · Color and grayscale</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#162f35;font:16px/1.45 system-ui,sans-serif}main{width:min(1180px,94%);margin:auto;padding:19px 0}
+header,.flex,.tools,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #becdc7;padding-bottom:12px;font-size:15px}header b{font:700 25px Georgia;color:#086659}h1{font:normal clamp(26px,3.2vw,46px)/1.1 Georgia;margin:22px 0 18px;letter-spacing:-.75px}
+select,button{font:inherit;background:white;border:1px solid #a8bab4;padding:9px 13px;border-radius:6px;color:inherit;cursor:pointer}
+.tools{justify-content:flex-start;margin-bottom:20px}label{font-size:14px;font-weight:600}select{margin-left:7px;font-size:16px;font-weight:500}button:hover,select:hover{border-color:#006b61}button:focus-visible,select:focus-visible{outline:3px solid #ed9e6b}
+#both{display:grid;grid-template-columns:1.05fr 1fr;gap:4%;align-items:start}img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#101e20;display:block;border-radius:5px}
+.seg{display:flex;gap:0}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}button[aria-pressed=true]{background:#0c695d;border-color:#0c695d;color:white}
+.flex{margin-top:12px}.row{display:grid;grid-template-columns:100px 1fr 62px 62px;align-items:center;gap:9px;font-size:16px;min-height:40px;font-variant-numeric:tabular-nums}.row>span:nth-last-child(-n+2){text-align:right}.row:first-child{font-weight:650;font-size:14px;min-height:29px}.row span:first-child{text-transform:capitalize}
+.track{display:grid;gap:3px}.track i{display:block;height:8px}.rgb .track i+ i,.mono .track i:first-child{opacity:.38}.row>span:nth-child(3),#change{color:#00675d}.row>span:nth-child(4){color:#545f71}
+#change{font:bold 24px Georgia;margin:15px 0 0}#count{font-size:17px;margin:8px 0}.end{margin-top:19px;padding:14px 0 5px;border-top:1px solid #becdc7}footer,.muted{font-size:14px;color:#4a6269}a{color:inherit}footer{margin-top:7px}#time{font-variant-numeric:tabular-nums}
+@media(max-width:840px){#both{display:block}.flex{margin-bottom:24px}.row{grid-template-columns:82px 1fr 52px 57px;font-size:14px;gap:4px}select{margin:5px 0;max-width:94vw;display:block}.tools{align-items:end}}
+</style>
+<main><header><b>ChromaticMind</b><span>Alina &amp; Kamshat &nbsp; / &nbsp; KBTU</span></header>
+<h1>Does the prediction change without color?</h1>
+<div class="tools"><label>Film frame <select id="frame"></select></label><label>Model <select id="method"></select></label><button id="reset">Reset example</button></div>
+<div id="both"><div><img id="still" alt=""><div class="flex"><div class="seg"><button id="color" aria-pressed="true">Color</button><button id="gray" aria-pressed="false">Grayscale</button></div><span id="time"></span></div>
+<p id="change" aria-live="polite"></p></div>
+<div><div id="plot"></div><p class="muted">Both columns show estimated shares of viewer responses. The stronger bars match the image on the left.</p></div></div>
+<div class="end"><div id="count"></div><div class="muted">These are saved Emotion6 model predictions. No audience labels are available for these frames, so the comparison measures sensitivity to color. The opening example has the largest ensemble shift.</div></div>
+<footer id="credit"></footer></main>
+<script id="data" type="application/json">%%DATA%%</script>
+<script>
+const by=id=>document.getElementById(id);
+const {frames,classes,methods}=JSON.parse(by('data').textContent);
+const pct=x=>(100*x).toFixed(1)+'%';
+const topLabel=p=>classes[p.indexOf(Math.max(...p))];
+const stamp=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+for(const f of frames)by('frame').add(new Option(f.film+' · '+stamp(f.seconds),f.id));
+for(const m of methods)by('method').add(new Option(m,m));
+let mono=false;
+function show(){
+ const f=frames.find(v=>v.id===by('frame').value),m=by('method').value;
+ const [a,b]=f.pairs[m], selected=mono?b:a, label=topLabel(selected);
+ by('still').src=mono?'data:image/png;base64,'+f.mono:'data:image/jpeg;base64,'+f.rgb;
+ by('still').alt=f.film+' at '+stamp(f.seconds)+(mono?', grayscale':', color');
+ by('time').textContent=f.film+' · '+stamp(f.seconds);
+ by('color').setAttribute('aria-pressed',!mono);by('gray').setAttribute('aria-pressed',mono);
+ by('change').textContent='Top prediction · '+label+' '+pct(Math.max(...selected));
+ by('plot').className=mono?'mono':'rgb';
+ const ids=classes.map((_,i)=>i).sort((i,j)=>Math.max(a[j],b[j])-Math.max(a[i],b[i]));
+ by('plot').innerHTML='<div class="row"><span>Emotion</span><span></span><span>Color</span><span>Gray</span></div>'+ids.map(i=>
+ '<div class="row"><span>'+classes[i]+'</span><div class="track"><i style="background:#00675d;width:'+pct(a[i])+'"></i><i style="background:#545f71;width:'+pct(b[i])+'"></i></div><span>'+pct(a[i])+'</span><span>'+pct(b[i])+'</span></div>').join('');
+ const changed=frames.filter(v=>topLabel(v.pairs[m][0])!==topLabel(v.pairs[m][1]));
+ const sameFilm=changed.filter(v=>v.film===f.film);
+ by('count').textContent=m+' changed its top prediction on '+changed.length+' of 30 frames, including '+sameFilm.length+' of 10 from '+f.film+'.';
+ const ed=f.film==='Elephants Dream';
+ const credit=ed?'2006 Blender Foundation / Netherlands Media Art Institute / www.elephantsdream.org':(f.film==='Sintel'?'2010 Blender Foundation / www.sintel.org':'2008 Blender Foundation / www.bigbuckbunny.org');
+ const version=ed?'2.5':'3.0';
+ by('credit').innerHTML='<a href="'+f.source+'">'+f.film+'</a> © '+credit+' · <a href="https://creativecommons.org/licenses/by/'+version+'/">CC BY '+version+'</a> · Resized still and grayscale conversion.';
+}
+function reset(){by('frame').value='bbb-455';by('method').value='Whole-frame ensemble';mono=false;show()}
+by('color').onclick=()=>{mono=false;show()};by('gray').onclick=()=>{mono=true;show()};
+by('reset').onclick=reset;by('frame').onchange=by('method').onchange=show;reset();
+</script></html>
