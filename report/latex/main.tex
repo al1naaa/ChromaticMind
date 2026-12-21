@@ -1,0 +1,381 @@
+\documentclass[conference]{IEEEtran}
+% ------------------------------------------------------------------
+% ChromaticMind -- IEEE conference paper (compile with pdfLaTeX + BibTeX)
+% Overleaf: Menu -> Compiler: pdfLaTeX. All figures are drawn in TikZ/pgfplots
+% except the four photographs in figures/.
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,amsmath,url,booktabs,microtype,multirow}
+\usepackage[table]{xcolor}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{positioning,arrows.meta,calc,shapes.misc,fit,backgrounds}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=cmTeal,citecolor=cmTeal,urlcolor=cmTeal}
+
+% ---------- palette (one color per model, one per emotion) ----------
+\definecolor{cmInk}{HTML}{1D1B22}
+\definecolor{cmMute}{HTML}{6B6675}
+\definecolor{cmLine}{HTML}{D9D5DF}
+\definecolor{cmPale}{HTML}{F4F2F7}
+\definecolor{cmAnfis}{HTML}{E8553A}
+\definecolor{cmResnet}{HTML}{8A8299}
+\definecolor{cmHybrid}{HTML}{6E52E6}
+\definecolor{cmEns}{HTML}{14A08E}
+\definecolor{cmTeal}{HTML}{0F7F72}
+\definecolor{cmView}{HTML}{9A94A6}
+\definecolor{emJoy}{HTML}{F2B705}
+\definecolor{emSad}{HTML}{3A7BE0}
+\definecolor{emFear}{HTML}{7B5CFF}
+\definecolor{emDis}{HTML}{6FAE4A}
+\definecolor{emNeu}{HTML}{B3AEBB}
+\definecolor{emSur}{HTML}{F28C28}
+\definecolor{emAng}{HTML}{E0453A}
+
+\renewcommand{\arraystretch}{1.22}
+\newcommand{\best}[1]{\cellcolor{cmEns!16}\textbf{#1}}
+\newcommand{\model}[2]{\tikz[baseline=-0.6ex]\fill[#1] (0,0) circle (2.2pt);\,#2}
+\tikzset{
+  box/.style={draw=cmLine, rounded corners=2pt, fill=white, align=center, font=\scriptsize, inner sep=2.5pt, minimum height=5.6mm},
+  tag/.style={rounded corners=5pt, font=\scriptsize\bfseries\sffamily, text=white, inner sep=2.4pt, minimum width=14mm, align=center},
+  arr/.style={-{Stealth[length=1.6mm]}, cmMute, line width=0.5pt},
+}
+
+\title{ChromaticMind: How Much Can Color Tell Us\\About the Emotions a Scene Evokes?}
+\author{\IEEEauthorblockN{Rabchenyuk Alina and Baktygerey Kamshat}
+\IEEEauthorblockA{School of Information Technology and Engineering\\Kazakh-British Technical University, Almaty, Kazakhstan}}
+
+\renewcommand{\abstractname}{\textcolor{cmTeal}{Abstract}}
+\renewcommand{\IEEEkeywordsname}{\textcolor{cmTeal}{Index Terms}}
+\begin{document}
+% ---------- full-width abstract (normal weight, "Abstract." in bold) ----------
+\newcommand{\cmabstract}{%
+  \vspace{-1.5ex}
+  \begin{center}\begin{minipage}{0.88\textwidth}\normalsize\setlength{\parindent}{0pt}
+  \textbf{Abstract.} Can we predict how a photo makes people feel from its colors alone? We tested four models on 2,786 photographs. On Emotion6, a model using three color features identified the most common emotion in 38.3\% of test images. A model that also saw the whole scene reached 55.9\% and came closest to the full pattern of viewer responses. Adding fuzzy rules to a neural classifier changed its accuracy by less than one percentage point on either dataset.\par
+  \vspace{1.2ex}
+  \textbf{Keywords:} color perception $\cdot$ emotion prediction $\cdot$ fuzzy logic $\cdot$ ANFIS $\cdot$ transfer learning
+  \end{minipage}\end{center}
+  \vspace{2ex}}
+% IEEEtran locks \IEEEaftertitletext in conference mode; restore it
+\makeatletter\let\IEEEaftertitletext\@IEEESAVECMDIEEEaftertitletext\makeatother
+\IEEEaftertitletext{\cmabstract}
+\maketitle
+
+
+\section{What can color tell us?}
+In our survey, 17 of 19 viewers chose yellow as the main color of the same film frame. Yet 11 reported calmness and 8 reported fear. Viewers could choose several emotions, so some may have felt both.
+
+Wang et al.\ studied how people respond to color in film clips \cite{wang2024}. Muratbekova and Shamoi found brown in paintings linked to many different emotions \cite[pp.~37947--37948]{muratbekova2024}. They also showed that color associations can depend on context \cite{context}.
+
+% ------------------------------- teaser -------------------------------
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}
+  \node[inner sep=0] (c) at (0,0) {\includegraphics[width=0.485\columnwidth]{figures/frame_color.jpg}};
+  \node[inner sep=0, anchor=west] (g) at ($(c.east)+(0.12,0)$) {\includegraphics[width=0.485\columnwidth]{figures/frame_gray.jpg}};
+  \node[anchor=north west, fill=white, rounded corners=1.5pt, font=\tiny\bfseries\sffamily, inner sep=1.6pt] at ($(c.north west)+(0.07,-0.07)$) {COLOR};
+  \node[anchor=north west, fill=white, rounded corners=1.5pt, font=\tiny\bfseries\sffamily, inner sep=1.6pt] at ($(g.north west)+(0.07,-0.07)$) {GRAYSCALE};
+  % prediction bars under each frame
+  \foreach \img/\j/\s/\n in {c/52.4/6.7/18.3, g/4.9/55.3/11.6}{
+    \begin{scope}[shift={($(\img.south west)+(0,-0.18)$)}]
+      \foreach \lab/\v/\col [count=\k] in {joy/\j/emJoy, sadness/\s/emSad, neutral/\n/emNeu}{
+        \node[anchor=east, font=\tiny\sffamily, text=cmMute] at (0.95,-0.24*\k+0.08) {\lab};
+        \fill[cmPale] (1.0,-0.24*\k) rectangle ++(2.6,0.17);
+        \fill[\col] (1.0,-0.24*\k) rectangle ++(2.6*\v/100,0.17);
+        \node[anchor=west, font=\tiny\sffamily\bfseries] at (1.0+2.6*\v/100,-0.24*\k+0.085) {\v\%};
+      }
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{The same frame from \emph{Big Buck Bunny} (7:35) \cite{blender}, in color and in grayscale. The whole-frame ensemble predicts \textbf{joy} for the color image and \textbf{sadness} once color is removed (top three shares shown). This was the largest shift among 30 frames (Sec.~\ref{sec:gray}).}
+\label{fig:teaser}
+\end{figure}
+
+We asked whether color rules improve predictions when a model can already see the scene. We also tested whether giving brown less weight helps on photographs. Fig.~\ref{fig:teaser} shows why the question matters: the objects in a frame stay the same, yet a model's reading can flip when color is removed.
+
+\section{Two datasets, two kinds of labels}
+Of 21 survey respondents, 19 gave consent. Their 95 ratings covered just five frames. To test our models on new images, we needed more variety. We chose two public datasets \cite{data}.
+
+\textbf{Emotion6} tells us how viewers divided their votes \cite{peng2015}. The name refers to six search terms. The ratings include a seventh option, neutral. For each photo, we used the seven shares as our target.
+
+\textbf{ArtPhoto} gives each photo one of eight labels \cite{artphoto}. We used it to see how the methods perform when only one answer is available. We trained the models separately for each dataset.
+
+\begin{table}[!t]
+\centering
+\caption{Number of photographs in each split}
+\label{tab:split}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+Dataset & Train & Validation & Test & Total\\\midrule
+Emotion6 & 1,386 & 299 & 295 & 1,980\\
+ArtPhoto & 565 & 123 & 118 & 806\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\textbf{Preventing overlap.} We kept similar photos in the same split (Table~\ref{tab:split}). We compared small grayscale copies using a 64-bit image hash. Photos linked by a difference of four bits or fewer stayed together. We used only training photos to set the scale of each feature.
+
+% ------------------------------- pipeline -------------------------------
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}
+  \node[inner sep=0] (img) at (0,0) {\includegraphics[height=19mm]{figures/frame_color.jpg}};
+  \node[font=\scriptsize\sffamily, text=cmMute, below=0.6mm of img] {input photo};
+  \tikzset{c1/.style={box, minimum width=27mm}, c2/.style={box, minimum width=37mm}, c3/.style={box, minimum width=27mm}}
+  \foreach \y/\t/\col/\A/\B/\C/\op in {
+     1.05/ANFIS/cmAnfis/{3 color features\\[-1pt]\tiny lightness · saturation · warmth}/{27 fuzzy rules\\[-1pt]\tiny learned Gaussian memberships}/{first-order Sugeno\\[-1pt]\tiny rule-weighted scores}/{},
+     0.35/ResNet-18/cmResnet/{224\,px center crop}/{frozen ImageNet ResNet-18\\[-1pt]\tiny 512 pooled features}/{linear head\\[-1pt]\tiny dropout 0.25}/{},
+     -0.35/Hybrid/cmHybrid/{ResNet-18 scores}/{$+$\ ANFIS scores\\[-1pt]\tiny added before softmax}/{softmax}/{},
+     -1.05/Ensemble/cmEns/{whole frame + mirror}/{mean \& std of 3 ResNet stages\\[-1pt]\tiny 1,792 + 16 color = 1,808}/{3 heads $\times$ 2 views\\[-1pt]\tiny averaged}/{}}{
+     \node[tag, fill=\col] (t) at (2.95,\y) {\t};
+     \node[c1] (p) at (5.35,\y) {\A};
+     \node[c2] (q) at (8.75,\y) {\B};
+     \node[c3] (r) at (12.15,\y) {\C};
+     \draw[arr] (img.east) -- (t.west); \draw[arr] (t) -- (p); \draw[arr] (p) -- (q); \draw[arr] (q) -- (r); \draw[arr] (r.east) -- (14.0,\y);
+  }
+  \node[draw=cmLine, fill=cmPale, rounded corners=2pt, minimum width=21mm, minimum height=27mm] (out) at (15.05,0) {};
+  \node[font=\scriptsize\bfseries\sffamily, anchor=north] at ($(out.north)+(0,-0.8mm)$) {7 vote shares};
+  \foreach \e/\v/\col [count=\k] in {joy/52/emJoy, neutral/18/emNeu, surprise/17/emSur, sadness/7/emSad}{
+     \node[anchor=east, font=\tiny\sffamily] at (14.85,0.62-0.36*\k) {\e};
+     \fill[\col] (14.9,0.55-0.36*\k) rectangle ++(\v*0.0135,0.15);
+  }
+\end{tikzpicture}
+\caption{The four models compared in this study. All share the same photo and the same seven-way output. Only the ANFIS lane is restricted to color; the Hybrid isolates what the fuzzy rules add on top of the frozen ResNet-18 crop classifier \cite{he2016,weights}.}
+\label{fig:pipeline}
+\end{figure*}
+
+\section{What each model sees}
+\subsection{Color alone}
+Our adaptive neuro-fuzzy inference system (ANFIS) \cite{jang1993} uses three measurements from each photo (Fig.~\ref{fig:pipeline}, top lane).
+\begin{itemize}
+\item \textbf{Lightness} measures how light or dark the image is. We calculate it from RGB luminance.
+\item \textbf{Saturation} measures how vivid the colors are. We average the saturation channel in HSV.
+\item \textbf{Warmth} measures how much of the image contains warm colors. We sum saturation for hues from $330^\circ$ through red to $60^\circ$ and divide by the total pixel count. Pale orange contributes less than vivid orange.
+\end{itemize}
+Each input can belong partly to several levels. For example, the same image can have both medium and high warmth to different degrees. Three levels per input give $3\times3\times3=27$ fuzzy rules. Each rule produces emotion scores. Rules that fit the image better get more weight. Training adjusts the membership curves and the scores each rule produces (Fig.~\ref{fig:anfis}).
+
+% ------------------------------- ANFIS figure -------------------------------
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1, horizontal sep=2.5mm, yticklabels at=edge left},
+  width=0.44\columnwidth, height=24mm, xmin=0, xmax=1, ymin=0, ymax=1.12,
+  axis lines=left, axis line style={cmLine}, tick style={cmLine},
+  xtick={0,0.5,1}, ytick={0,1}, ticklabel style={font=\tiny, text=cmMute},
+  title style={font=\scriptsize\bfseries, yshift=-1.2mm}, samples=80, domain=0:1, no markers, every axis plot/.append style={line width=0.9pt}]
+\nextgroupplot[title=Lightness]
+  \addplot[cmResnet] {exp(-0.5*((x-0.056)/0.194)^2)};
+  \addplot[cmAnfis]  {exp(-0.5*((x-0.444)/0.174)^2)};
+  \addplot[cmInk]    {exp(-0.5*((x-0.874)/0.213)^2)};
+\nextgroupplot[title=Saturation]
+  \addplot[cmResnet] {exp(-0.5*((x-0.068)/0.210)^2)};
+  \addplot[cmAnfis]  {exp(-0.5*((x-0.464)/0.168)^2)};
+  \addplot[cmInk]    {exp(-0.5*((x-0.899)/0.195)^2)};
+\nextgroupplot[title=Warmth]
+  \addplot[cmResnet] {exp(-0.5*((x-0.072)/0.193)^2)};
+  \addplot[cmAnfis]  {exp(-0.5*((x-0.514)/0.186)^2)};
+  \addplot[cmInk]    {exp(-0.5*((x-0.864)/0.200)^2)};
+\end{groupplot}
+\end{tikzpicture}
+
+\vspace{1.5mm}
+\begin{tikzpicture}[x=3.5mm,y=3.5mm]
+  \def\cells{{
+   {"emNeu","emJoy","emDis"},{"emFear","emSad","emFear"},{"emFear","emSad","emSad"},
+   {"emJoy","emJoy","emNeu"},{"emJoy","emNeu","emSad"},{"emSad","emDis","emSad"},
+   {"emJoy","emJoy","emJoy"},{"emJoy","emJoy","emSad"},{"emJoy","emDis","emDis"}}}
+  \node[font=\tiny\sffamily, text=cmMute, anchor=east] at (-0.3,1.5) {lightness};
+  \foreach \L/\name in {0/low,1/medium,2/high}{
+    \node[font=\tiny\sffamily\bfseries] at (\L*5+1.45,3.55) {\name};
+    \foreach \r in {0,1,2}{\foreach \w in {0,1,2}{
+      \pgfmathsetmacro{\idx}{int(\L*3+\r)}
+      \pgfmathparse{\cells[\idx][\w]}\edef\c{\pgfmathresult}
+      \fill[\c, rounded corners=0.6pt] (\L*5+\w,2-\r) rectangle ++(0.9,0.9);
+    }}}
+  \node[font=\tiny\sffamily, text=cmMute, anchor=west] at (15,2.45) {rows: saturation};
+  \node[font=\tiny\sffamily, text=cmMute, anchor=west] at (15,1.75) {\quad high $\to$ low};
+  \node[font=\tiny\sffamily, text=cmMute, anchor=west] at (15,0.95) {cols: warmth};
+  \node[font=\tiny\sffamily, text=cmMute, anchor=west] at (15,0.25) {\quad low $\to$ high};
+  \foreach \c/\e [count=\k] in {emJoy/joy,emSad/sadness,emFear/fear,emDis/disgust,emNeu/neutral}{
+    \fill[\c] (\k*4-4,-1.6) rectangle ++(0.7,0.7);
+    \node[font=\tiny\sffamily, anchor=west, inner sep=0.5pt] at (\k*4-3.15,-1.25) {\e};}
+\end{tikzpicture}
+\caption{Inside the trained color-only ANFIS (Emotion6). Top: learned Gaussian membership functions for the three inputs (low in grey, medium in orange, high in black). Bottom: the 27 rules; each square is colored by the emotion its rule favors at its own center. Bright, vivid images lean toward joy; dark, dull ones toward sadness or fear.}
+\label{fig:anfis}
+\end{figure}
+
+\subsection{Adding the scene}
+\textbf{ResNet-18.} We used an ImageNet-trained neural network to extract 512 features from the center of each photo \cite{he2016,weights}. We kept the network fixed and trained a classifier on its output.
+
+\textbf{Hybrid.} We added the ANFIS scores to the crop classifier's scores before converting them into probabilities. This lets us test the extra value of the rules.
+
+\textbf{Whole-frame ensemble.} We used the entire photo. We combined 1,792 visual features from three stages of ResNet-18 with 16 color measurements. Three classifiers each made predictions on the original and mirrored views. We averaged all six predictions.
+
+\subsection{Training}
+We processed photos with NumPy and Pillow. We scaled features using training data alone. In PyTorch, we trained each classifier with AdamW in batches of up to 64 images. We kept the weights with the lowest validation error. The notebook lists the settings for each model.
+
+% ------------------------------- results table -------------------------------
+\begin{table*}[!t]
+\centering
+\caption{Test scores in percent. Precision, recall and F1 are macro averages. Shaded bold marks the highest score in each column.}
+\label{tab:results}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lcccccccc@{}}\toprule
+ & \multicolumn{4}{c}{\textbf{Emotion6} (7 classes, 295 test images)} & \multicolumn{4}{c}{\textbf{ArtPhoto} (8 classes, 118 test images)}\\
+\multirow{-2}{*}{Model} & Accuracy & Precision & Recall & F1 & Accuracy & Precision & Recall & F1\\\midrule
+\model{cmAnfis}{Color ANFIS} & 38.31 & 25.65 & 25.19 & 24.48 & 26.27 & 14.78 & 19.68 & 15.65\\
+\model{cmResnet}{ResNet-18 crop} & 54.58 & \best{40.69} & 39.50 & \best{39.52} & 25.42 & 26.42 & 26.71 & 25.61\\
+\model{cmHybrid}{Hybrid} & 54.92 & 40.51 & 39.63 & \best{39.52} & 24.58 & 25.03 & 25.13 & 24.38\\
+\model{cmEns}{Whole-frame ensemble} & \best{55.93} & 38.73 & \best{40.17} & 39.21 & \best{29.66} & \best{28.25} & \best{28.56} & \best{28.16}\\\midrule
+\textcolor{cmMute}{Majority class} & \textcolor{cmMute}{32.54} & & & & \textcolor{cmMute}{21.19} & & & \\\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{What the models got right and wrong}
+\subsection{Which model identified the leading emotion?}
+The whole-frame ensemble had the highest accuracy on both datasets (Table~\ref{tab:results}). It got 165 of 295 test photos right on Emotion6 and 35 of 118 on ArtPhoto. Always choosing the most common training label would give 96 and 25 correct answers, respectively. For ties, we took the first of the tied labels in the dataset order.
+
+On Emotion6, ResNet-18 got 48 more photos right than color ANFIS. With fuzzy rules, ResNet-18 got one more answer right on Emotion6 and one fewer on ArtPhoto.
+
+\subsection{Why did we also compare the votes?}
+For the photo in Fig.~\ref{fig:votes}, 60\% of viewers chose joy. ANFIS estimated 29.2\% and the ensemble estimated 62.0\%. Both put joy first, so accuracy gives them equal credit.
+
+% ------------------------------- votes figure -------------------------------
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar=0.6pt, width=\columnwidth, height=46mm, bar width=4.2pt,
+  xmin=0, xmax=75, enlarge y limits=0.2, axis lines=left, axis line style={cmLine}, tick style={draw=none},
+  symbolic y coords={Other,Neutral,Surprise,Joy}, ytick=data, y dir=normal,
+  xtick={0,20,40,60}, xticklabel={\pgfmathprintnumber{\tick}\%}, ticklabel style={font=\scriptsize, text=cmMute},
+  yticklabel style={font=\scriptsize, text=cmInk}, xmajorgrids, grid style={cmLine!60},
+  legend style={font=\scriptsize, draw=none, at={(0.5,1.02)}, anchor=south, legend columns=3, /tikz/every even column/.append style={column sep=6pt}}, legend cell align=left, reverse legend]
+\addplot[fill=cmEns, draw=none] coordinates {(62.0,Joy) (20.1,Surprise) (14.8,Neutral) (3.1,Other)};
+\addplot[fill=cmAnfis, draw=none] coordinates {(29.2,Joy) (15.4,Surprise) (23.1,Neutral) (32.3,Other)};
+\addplot[fill=cmView, draw=none] coordinates {(60.0,Joy) (26.7,Surprise) (13.3,Neutral) (0,Other)};
+\legend{Ensemble (JSD 0.013), ANFIS (JSD 0.153), Viewers}
+\end{axis}
+\end{tikzpicture}
+\caption{Viewer responses and predictions for one Emotion6 test photo (joy/9.jpg). \emph{Other} combines the four emotions that received no votes. Both models rank joy first, but only the ensemble matches how the votes were split.}
+\label{fig:votes}
+\end{figure}
+
+Jensen--Shannon divergence (JSD) measures the gap between the predicted and actual shares across all seven emotions \cite{lin}. Zero means a perfect match. For this photo, JSD was 0.1533 for ANFIS and 0.0134 for the ensemble.
+
+On 134 test photos, both ResNet-18 and the ensemble picked the correct emotion. The ensemble matched the full distribution more closely on 82 of those photos.
+
+We selected models by validation JSD on Emotion6. For ArtPhoto we used log loss, which penalizes low probability for the correct class. The ensemble led on both measures, with JSD of 0.1010 and log loss of 1.5179.
+
+\subsection{How reliable was the improvement?}
+On the Emotion6 test set, the ensemble reduced JSD from 0.1047 to 0.0950 compared with the crop model, a 9.3\% drop. We resampled test groups 5,000 times, keeping each photo's two predictions together.
+
+The 95\% interval for the JSD reduction was 0.0043 to 0.0151. For the accuracy gain, it was $-3.73$ to $+6.42$ percentage points. Because the second interval includes zero, we have stronger evidence for closer vote shares than for higher accuracy.
+
+\subsection{Where did the ensemble struggle?}
+\textbf{Rare emotions.} The ensemble recognized 75 of 96 joy images but missed all 4 anger and all 15 surprise images (Fig.~\ref{fig:confusion}). It labeled 11 surprise images as joy. This helps explain its slightly lower macro-F1 on Emotion6. Macro-F1 averages the F1 scores for individual emotions, so rare and common classes count equally.
+
+% ------------------------------- confusion matrix -------------------------------
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}[x=6.4mm,y=4.6mm]
+  \def\M{{{0,0,1,1,2,0,0},{0,22,4,4,2,0,5},{0,4,20,5,11,1,7},{0,2,3,75,4,1,11},{0,3,6,4,30,0,3},{0,2,1,11,0,0,1},{0,2,5,16,7,1,18}}}
+  \def\N{{4,37,48,96,46,15,49}}
+  \foreach \lab [count=\i from 0] in {anger,disgust,fear,joy,sadness,surprise,neutral}{
+    \node[anchor=east, font=\tiny\sffamily] at (-0.1,-\i) {\lab};
+    \node[font=\tiny\sffamily, rotate=0] at (\i+0.5,0.95) {\pgfmathparse{{"ang","dis","fea","joy","sad","sur","neu"}[\i]}\pgfmathresult};
+  }
+  \foreach \r in {0,...,6}{\foreach \c in {0,...,6}{
+    \pgfmathsetmacro{\v}{\M[\r][\c]}\pgfmathsetmacro{\n}{\N[\r]}
+    \pgfmathsetmacro{\p}{int(100*\v/\n)}
+    \ifnum\r=\c \def\base{cmEns}\else\def\base{cmAnfis}\fi
+    \fill[\base!\p!white, rounded corners=0.8pt] (\c+0.04,-\r-0.42) rectangle ++(0.92,0.84);
+    \pgfmathtruncatemacro{\vv}{\v}
+    \ifnum\p>55 \def\tc{white}\else\def\tc{cmInk}\fi
+    \ifnum\vv>0 \node[font=\tiny\sffamily\bfseries, text=\tc] at (\c+0.5,-\r) {\vv};\fi
+  }}
+  \node[font=\tiny\sffamily, text=cmMute, rotate=90] at (-2.75,-3) {viewers' top emotion};
+  \node[font=\tiny\sffamily, text=cmMute] at (3.5,1.65) {ensemble prediction};
+  \node[font=\tiny\sffamily, text=cmMute, anchor=west, align=left] at (7.3,-1.2) {shade = share\\of the row};
+  \node[font=\tiny\sffamily, anchor=west, align=left] at (7.3,-3.6) {\textcolor{cmAnfis}{\textbf{0/4}} anger\\\textcolor{cmAnfis}{\textbf{0/15}} surprise\\\textcolor{cmEns}{\textbf{75/96}} joy};
+\end{tikzpicture}
+\caption{Confusion matrix of the whole-frame ensemble on the Emotion6 test set. Teal cells are correct; orange cells are errors, shaded by their share of the row.}
+\label{fig:confusion}
+\end{figure}
+
+\textbf{Outliers.} We checked lightness, saturation, warmth and contrast. We flagged values more than 1.5 interquartile ranges beyond the training quartiles. Unusual lighting can be deliberate, so we kept every photo. On Emotion6 the ensemble got 7 of 15 flagged test photos right and 158 of 280 others. ArtPhoto had only one flagged test photo.
+
+\section{Does brown deserve less weight?}
+We used dark orange in HSV as a simple estimate of brown. The closer a pixel came to this color, the more we reduced its contribution to warmth, up to 50\% (Fig.~\ref{fig:brown}). We left the photo unchanged.
+
+% ------------------------------- brown figure -------------------------------
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+  \node[inner sep=0] (f) {\includegraphics[width=0.485\columnwidth]{figures/sintel_frame.jpg}};
+  \node[inner sep=0, anchor=west] (m) at ($(f.east)+(0.12,0)$) {\includegraphics[width=0.485\columnwidth]{figures/sintel_mask.jpg}};
+  \node[anchor=north west, fill=white, rounded corners=1.5pt, font=\tiny\bfseries\sffamily, inner sep=1.6pt] at ($(f.north west)+(0.07,-0.07)$) {FRAME};
+  \node[anchor=north west, fill=white, rounded corners=1.5pt, font=\tiny\bfseries\sffamily, inner sep=1.6pt] at ($(m.north west)+(0.07,-0.07)$) {BROWN MEMBERSHIP};
+\end{tikzpicture}
+\caption{A frame from the \emph{Sintel} trailer at 24 seconds \cite{blender}. The brighter the mask on the right, the more we reduced that pixel's contribution to warmth.}
+\label{fig:brown}
+\end{figure}
+
+For comparison, we reduced warmth for every photo by a fixed percentage, regardless of its colors. We matched the average warmth of the training set to the first experiment. This required a 14.1\% reduction on Emotion6 and 13.6\% on ArtPhoto.
+
+\begin{table}[!t]
+\centering
+\caption{ANFIS accuracy averaged over five training runs per setting}
+\label{tab:brown}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}\toprule
+Warmth feature & Emotion6 & ArtPhoto\\\midrule
+Original & 38.37\% & 26.44\%\\
+Less weight for brown & 38.10\% & 27.29\%\\
+Uniform reduction & 38.85\% & 26.10\%\\\bottomrule
+\end{tabular*}
+\end{table}
+
+We ran each setting with the same five random seeds on both datasets, for a total of 30 ANFIS training runs. Table~\ref{tab:brown} shows five-run averages. Table~\ref{tab:results} uses one reference run for ANFIS.
+
+Giving brown less weight lowered accuracy by 0.27 percentage points on Emotion6 and raised it by 0.85 points on ArtPhoto. Both 95\% intervals for the change in prediction error included zero. We kept the original warmth feature.
+
+\section{What happens when we remove color?}\label{sec:gray}
+We took ten frames each from \emph{Big Buck Bunny}, the \emph{Sintel} trailer and an \emph{Elephants Dream} teaser \cite{blender}. We ran the Emotion6 models on each frame in color and in grayscale.
+
+% ------------------------------- film switches -------------------------------
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=\columnwidth, height=36mm, bar width=7pt,
+  xmin=0, xmax=30, axis lines=left, axis line style={cmLine}, tick style={draw=none},
+  symbolic y coords={Ensemble,ResNet-18,Hybrid,ANFIS}, ytick=data, enlarge y limits=0.2,
+  xtick={0,10,20,30}, ticklabel style={font=\scriptsize, text=cmMute}, yticklabel style={font=\scriptsize, text=cmInk},
+  xmajorgrids, grid style={cmLine!60}, xlabel={frames whose top emotion changed (of 30)}, xlabel style={font=\scriptsize, text=cmMute},
+  legend style={font=\tiny, draw=none, at={(0.99,0.03)}, anchor=south east, legend columns=1}, legend cell align=left]
+\addplot[fill=cmAnfis!85, draw=white] coordinates {(5,Ensemble) (7,ResNet-18) (7,Hybrid) (9,ANFIS)};
+\addplot[fill=cmHybrid!70, draw=white] coordinates {(1,Ensemble) (1,ResNet-18) (2,Hybrid) (6,ANFIS)};
+\addplot[fill=cmEns!75, draw=white] coordinates {(1,Ensemble) (0,ResNet-18) (1,Hybrid) (3,ANFIS)};
+\legend{Big Buck Bunny, Sintel, Elephants Dream}
+\node[font=\scriptsize\bfseries, anchor=west] at (axis cs:18,ANFIS) {18};
+\node[font=\scriptsize\bfseries, anchor=west] at (axis cs:10,Hybrid) {10};
+\node[font=\scriptsize\bfseries, anchor=west] at (axis cs:8,ResNet-18) {8};
+\node[font=\scriptsize\bfseries, anchor=west] at (axis cs:7,Ensemble) {7};
+\end{axis}
+\end{tikzpicture}
+\caption{How often each model's top emotion changed when the same frame was shown in grayscale, split by film. The color-only ANFIS is the most sensitive; the ensemble the least.}
+\label{fig:film}
+\end{figure}
+
+\textbf{ANFIS changed its prediction most often.} Its top emotion changed on 18 of 30 frames, compared with 8 for ResNet-18, 10 for the hybrid and 7 for the ensemble (Fig.~\ref{fig:film}). Five of the ensemble's seven changes came from \emph{Big Buck Bunny}.
+
+In Fig.~\ref{fig:teaser}, the ensemble switched from joy to sadness. The frame with the largest shift is useful for a demonstration. It is also unusual. The ensemble kept its top choice on 23 of the 30 frames.
+
+We have no viewer ratings for these frames. The comparison measures how sensitive the models are to color. A model can keep the same prediction in both versions and still be wrong.
+
+\section{Conclusion and limitations}
+Seeing the scene helped predict how viewers divided their votes on Emotion6. Adding fuzzy rules to the crop model made little difference. Giving brown less weight had no consistent benefit.
+
+\textbf{What we still need to test.} The ensemble changed the framing, the features and the way we combined predictions. To isolate the role of its 16 color features, we would remove only those features and repeat the same training runs. We had already examined the test sets in earlier experiments, so we would also check the findings on new photos. To study the effect on viewers, we would randomly show each person one version of each frame, in color or grayscale.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

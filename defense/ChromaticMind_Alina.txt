@@ -1,0 +1,218 @@
+CHROMATICMIND • ALINA • 5,5–6 мин
+В квадратных скобках — действия и подсказки.
+
+01 • ChromaticMind • 30 сек.
+EN
+Good morning, everyone! I'm Alina, and this is Kamshat. Our project is called ChromaticMind.
+If you look at the title, you can see that “Chromatic” is colorful, while “Mind” is gray. And this brings us to our main question.
+How much can color alone tell us about the emotions a scene evokes? And what happens when we remove the color?
+RU
+Всем доброе утро! Я Алина, а это Камшат. Наш проект называется ChromaticMind.
+Если вы посмотрите на название, то увидите, что слово Chromatic разноцветное, а Mind серое. И это подводит нас к нашему главному вопросу.
+Насколько много только цвет может рассказать нам об эмоциях, которые вызывает сцена? И что происходит, когда мы убираем цвет?
+
+02 • Same frame, same yellow, different feelings • 45 сек.
+EN
+Our project started with a small survey. 21 people participated, and 19 of them gave consent to use their answers. Each participant rated five movie frames.
+Let's look at this example. 17 out of 19 people agreed that the main color was yellow. However, 11 people felt calm, while 8 felt fear.
+So, the same color did not always lead to the same emotion.
+[Click]
+This made us wonder how much emotion comes from color and how much comes from the content of the scene.
+RU
+Наш проект начался с небольшого опроса. В нём приняли участие 21 человек, и 19 из них дали согласие на использование своих ответов. Каждый участник оценил пять кадров из фильмов.
+Давайте посмотрим на этот пример. 17 из 19 человек согласились, что основным цветом был жёлтый. Однако 11 человек почувствовали спокойствие, а 8 — страх.
+Таким образом, один и тот же цвет не всегда вызывал одинаковую эмоцию.
+[Нажимаешь для появления следующего элемента]
+Это заставило нас задуматься, насколько эмоции зависят от цвета и насколько от содержания самой сцены.
+
+03 • Four questions we set out to test • 35–40 сек.
+EN
+Based on our survey, we came up with four research questions.
+First, can we predict emotions using only three color features?
+Second, can fuzzy rules improve a neural network that already sees the scene?
+Third, should we give less weight to brown pixels?
+And finally, what happens to our predictions when we turn an image into grayscale?
+To answer these questions, we built four models, used two public datasets, conducted two experiments and created an interactive demo.
+RU
+На основе нашего опроса мы сформулировали четыре исследовательских вопроса.
+Во-первых, можем ли мы предсказывать эмоции, используя только три цветовых признака?
+Во-вторых, могут ли нечёткие правила улучшить нейронную сеть, которая уже видит содержание сцены?
+В-третьих, следует ли нам придавать меньший вес коричневым пикселям?
+И наконец, что происходит с нашими предсказаниями, когда мы переводим изображение в оттенки серого?
+Чтобы ответить на эти вопросы, мы разработали четыре модели, использовали два открытых датасета, провели два эксперимента и создали интерактивное демо.
+
+04 • What we built on • 40–45 сек.
+EN
+Our research is based on several previous studies.
+Peng and his colleagues introduced Emotion6 and showed that different people can have different emotional reactions to the same image.
+Machajdik and Hanbury introduced ArtPhoto and studied the relationship between image features and emotions.
+Jang introduced ANFIS, which combines fuzzy logic with neural learning.
+We were also inspired by the research of Muratbekova and Shamoi. They found that brown appears across many emotions in art and that color associations can depend on context.
+This motivated us to investigate whether color rules are still useful when a neural network can already see the scene.
+RU
+Наше исследование основано на нескольких предыдущих научных работах.
+Пэн и его коллеги представили Emotion6 и показали, что разные люди могут испытывать разные эмоциональные реакции на одно и то же изображение.
+Махайдик и Хэнбери представили ArtPhoto и изучали взаимосвязь между характеристиками изображений и эмоциями.
+Джанг представил ANFIS, который объединяет нечёткую логику с нейронным обучением.
+Мы также вдохновились исследованиями Муратбековой и Шамои. Они обнаружили, что коричневый цвет встречается в произведениях искусства, связанных со многими эмоциями, а цветовые ассоциации могут зависеть от контекста.
+Это мотивировало нас исследовать, остаются ли цветовые правила полезными, когда нейронная сеть уже может видеть содержание сцены.
+
+05 • Two datasets, two kinds of labels • 45–50 сек.
+EN
+We used two publicly available datasets.
+The first one is Emotion6. It contains 1,980 images, and each image was rated by 15 people.
+So, instead of predicting just one emotion, we predict how the votes are distributed across seven emotions.
+The second dataset is ArtPhoto. It contains 806 images, each with one label out of eight possible emotions.
+Since the datasets have different emotion categories and label formats, we trained each model separately on each dataset.
+We also kept nearly identical images in the same split to reduce the risk of data leakage.
+Another challenge was class imbalance. For example, Emotion6 contains 638 joy images but only 31 anger images. That is why we also used macro-F1.
+RU
+Мы использовали два общедоступных датасета.
+Первый — Emotion6. Он содержит 1 980 изображений, каждое из которых оценивали 15 человек.
+Поэтому вместо предсказания только одной эмоции мы предсказываем, как голоса распределяются между семью эмоциями.
+Второй датасет — ArtPhoto. Он содержит 806 изображений, каждое из которых имеет одну метку из восьми возможных эмоций.
+Поскольку датасеты имеют разные категории эмоций и форматы разметки, мы обучали каждую модель отдельно на каждом датасете.
+Мы также оставляли практически идентичные изображения в одной части выборки, чтобы снизить риск утечки данных.
+Ещё одной проблемой был дисбаланс классов. Например, Emotion6 содержит 638 изображений с преобладающей эмоцией радости, но только 31 изображение с гневом. Именно поэтому мы также использовали метрику macro-F1.
+
+06 • ANFIS: 3 color numbers, 27 rules • 50–60 сек.
+EN
+Our first model is called ANFIS. It combines fuzzy logic with neural learning. This model uses only three color features.
+The first one is lightness, which describes how light or dark an image is.
+The second one is saturation, which describes how vivid the colors are.
+And the third one is warmth, which measures the presence of warm colors, such as red, orange and yellow.
+Each feature has three fuzzy levels — low, medium and high. An important advantage of fuzzy logic is that a value can belong to several levels at the same time.
+The model learns these membership functions during training. Three features with three levels each give us 27 possible rules.
+On the right, you can see these rules. For example, bright and colorful images are often associated with joy, while darker images are associated with sadness or fear.
+Now Kamshat will explain the models that also consider the content of the scene.
+RU
+Наша первая модель называется ANFIS. Она объединяет нечёткую логику с нейронным обучением. Эта модель использует только три цветовых признака.
+Первый — светлота, которая описывает, насколько изображение светлое или тёмное.
+Второй — насыщенность, которая показывает, насколько цвета яркие и выразительные.
+И третий — теплота, которая измеряет присутствие тёплых цветов, таких как красный, оранжевый и жёлтый.
+Каждый признак имеет три нечётких уровня — низкий, средний и высокий. Важное преимущество нечёткой логики заключается в том, что одно значение может одновременно принадлежать нескольким уровням.
+Модель обучается этим функциям принадлежности в процессе тренировки. Три признака с тремя уровнями каждый дают нам 27 возможных правил.
+Справа вы можете увидеть эти правила. Например, светлые и красочные изображения часто ассоциируются с радостью, в то время как более тёмные изображения ассоциируются с грустью или страхом.
+Теперь Камшат расскажет о моделях, которые также учитывают содержание сцены.
+
+07–11 • Камшат
+[Твой сигнал в конце слайда 11]
+Kamshat: Alina will now show our brown experiment.
+
+12 • Does brown deserve less weight? • 50–60 сек.
+EN
+Our next experiment was inspired by the research of Muratbekova and Shamoi.
+They found that brown appears across many different emotions in paintings.
+So, we wanted to investigate whether giving less weight to brown could improve emotion prediction in photographs.
+First, we identified brown pixels using a fuzzy mask. In this example from the movie Sintel, the bright areas of the mask represent brown pixels.
+We reduced their contribution to the warmth feature by up to 50 percent.
+For comparison, we also reduced overall warmth by the same average amount, without targeting brown specifically.
+We trained each version five times with different random seeds.
+[Click]
+Accuracy decreased by 0.27 percentage points on Emotion6 and increased by 0.85 percentage points on ArtPhoto.
+The results were small and inconsistent, so we decided to keep the original warmth feature.
+RU
+Наш следующий эксперимент был вдохновлён исследованиями Муратбековой и Шамои.
+Они обнаружили, что коричневый цвет встречается в картинах, связанных с самыми разными эмоциями.
+Поэтому мы решили исследовать, может ли уменьшение веса коричневого цвета улучшить предсказание эмоций на фотографиях.
+Сначала мы определили коричневые пиксели с помощью нечёткой маски. В этом примере из фильма Sintel светлые области маски обозначают коричневые пиксели.
+Мы уменьшили их вклад в признак теплоты максимум на 50 процентов.
+Для сравнения мы также уменьшили общую теплоту в среднем на такую же величину, без специального выделения коричневого цвета.
+Мы обучили каждую версию пять раз с разными случайными начальными значениями.
+[Нажимаешь для появления результатов]
+Точность снизилась на 0,27 процентного пункта на Emotion6 и увеличилась на 0,85 процентного пункта на ArtPhoto.
+Изменения оказались небольшими и непоследовательными, поэтому мы решили сохранить первоначальный признак теплоты.
+
+13–14 • Камшат
+[Grayscale experiment и Live demo. После демо начинаешь заключение.]
+
+15 • What color can and can't tell us • 50–60 сек.
+EN
+To conclude, we found that color contains useful information about emotions.
+Even with only three color features, ANFIS performed better than the majority baseline.
+However, when we included the content of the scene, accuracy improved by about 17 percentage points on Emotion6.
+The ensemble achieved the best accuracy on both datasets.
+We also found that adding fuzzy rules to ResNet-18 provided very little improvement, and reducing the weight of brown did not give consistent benefits.
+Of course, our project has some limitations. Our datasets are relatively small, and some emotions are underrepresented.
+We also need to investigate how much the additional color features contribute to the ensemble.
+In the future, we would like to test our models on new images and conduct a larger study with real viewers using both color and grayscale images.
+RU
+В заключение мы выяснили, что цвет содержит полезную информацию об эмоциях.
+Даже используя только три цветовых признака, ANFIS показал результат лучше базовой модели, которая всегда предсказывает наиболее частый класс.
+Однако когда мы добавили информацию о содержании сцены, точность увеличилась примерно на 17 процентных пунктов на Emotion6.
+Ансамбль показал лучшую точность на обоих датасетах.
+Мы также выяснили, что добавление нечётких правил к ResNet-18 дало очень небольшое улучшение на Emotion6, а уменьшение веса коричневого цвета не принесло стабильной пользы.
+Конечно, у нашего проекта есть некоторые ограничения. Наши датасеты относительно небольшие, а некоторые эмоции представлены недостаточно.
+Нам также необходимо исследовать, какой именно вклад в результат ансамбля вносят дополнительные цветовые признаки.
+В будущем мы хотели бы протестировать наши модели на новых изображениях и провести более масштабное исследование с реальными зрителями, используя цветные и чёрно-белые изображения.
+
+16 • Who did what • Вместе
+ALINA
+I worked on the pilot survey, literature review and dataset selection.
+I also prepared the data and implemented the ANFIS model and the brown color experiment.
+RU
+Я работала над предварительным опросом, обзором литературы и выбором датасетов.
+Я также подготовила данные и реализовала модель ANFIS и эксперимент с коричневым цветом.
+KAMSHAT
+I worked on ResNet-18, the Hybrid model and the ensemble. I also performed the evaluation, conducted the grayscale experiment and created the demo and the notebook.
+RU
+Я работала над ResNet-18, гибридной моделью и ансамблем. Я также провела оценку моделей, эксперимент с оттенками серого и создала демо и ноутбук.
+ALINA
+Together, we chose the research questions, wrote the report and prepared this presentation.
+RU
+Вместе мы сформулировали исследовательские вопросы, написали статью и подготовили эту презентацию.
+
+17 • Sources • Камшат
+These are our references. Thank you for your attention! We are happy to answer your questions.
+RU
+Это наши источники. Спасибо за внимание! Мы готовы ответить на ваши вопросы.
+
+ПОДСКАЗКИ ДЛЯ ПОВТОРЕНИЯ
+01 • Представиться → название → дизайн → главный вопрос.
+02 • 21 → 19 → 5 кадров → 17 yellow → 11 calm → 8 fear. Можно было выбирать несколько эмоций.
+03 • Color → Fuzzy rules → Brown → Grayscale.
+04 • Peng et al. — Emotion6. Machajdik and Hanbury — ArtPhoto. Jang — ANFIS. Muratbekova and Shamoi — Brown and color context.
+05 • Emotion6 — 1,980 фото, 15 человек, 7 вариантов, распределение голосов. ArtPhoto — 806 фото, 8 эмоций, одна метка.
+06 • Lightness, saturation, warmth. Low, medium, high. 3 × 3 × 3 = 27 rules. Покажи кривые слева, затем квадратики справа. Передай слово Камшат.
+12 • Fuzzy mask → вклад в warmth меньше максимум на 50% → контроль → 5 seeds → −0.27 и +0.85 п. п. Оставили исходную формулу. Само фото не меняли.
+15 • Emotion6 accuracy — Majority baseline 32.5%, ANFIS 38.3%, ResNet-18 54.6%, Hybrid 54.9%, Ensemble 55.9%.
+Color is useful, but the content of the scene is more important.
+Цвет полезен, но содержание сцены имеет большее значение в наших экспериментах.
+16 • Алина → Камшат → Алина.
+
+ЧИСЛА
+1,980 — one thousand nine hundred and eighty
+806 — eight hundred and six
+638 — six hundred and thirty-eight
+31 — thirty-one
+15 — fifteen
+0.27 — zero point two seven
+0.85 — zero point eight five
+
+СЛОВАРИК • Примерное произношение
+ChromaticMind — кроу-МЭ-тик майнд — название проекта
+Evokes — и-ВОУКС — вызывает
+Survey — СЁР-вэй — опрос
+Consent — кэн-СЭНТ — согласие
+Participants — пар-ТИ-си-пэнтс — участники
+Research — ри-СЁРЧ — исследование
+Features — ФИ-черз — признаки
+Fuzzy logic — ФА-зи ЛО-джик — нечёткая логика
+Neural network — НЬЮ-рал НЭТ-вёрк — нейронная сеть
+ANFIS — ЭН-фис — нейро-нечёткая система
+Lightness — ЛАЙТ-нэс — светлота
+Saturation — сэ-чу-РЭЙ-шэн — насыщенность
+Warmth — уормс (с межзубным th) — теплота
+Vivid — ВИ-вид — яркий, насыщенный
+Membership functions — МЭМ-бэр-шип ФАНК-шэнз — функции принадлежности
+Grayscale — ГРЭЙ-скэйл — оттенки серого
+Accuracy — ЭК-ью-рэ-си — точность
+Distribution — дис-три-БЬЮ-шэн — распределение
+Data leakage — ДЭЙ-та ЛИ-кидж — утечка данных
+Imbalance — им-БЭ-лэнс — дисбаланс
+Contribution — кон-три-БЬЮ-шэн — вклад
+Ensemble — он-СОМ-бэл — ансамбль
+Baseline — БЭЙС-лайн — базовая модель
+Consistent — кэн-СИС-тэнт — стабильный
+Limitations — ли-ми-ТЭЙ-шэнз — ограничения
+Underrepresented — ан-дэр-рэ-при-ЗЭН-тид — недостаточно представленный

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChromaticMind live demo</title>
+<meta name="claude:search" content="Live demo of the ChromaticMind study: four trained emotion models (color-only fuzzy ANFIS, ResNet-18, a hybrid and a whole-frame ensemble) run in the browser on film stills or your own photo. Drag a divider between the color and grayscale versions, remix hue, saturation, brightness and warmth, and watch predicted viewer emotions, fuzzy membership curves and a 27-rule cube change. Dark cinema look with coral and teal accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17131c;--panel:#211c28;--line:#352e3f;--ink:#f4efe6;--mute:#b0a8bb;--col:#ff6a4d;--gry:#3ecfb2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;line-height:1.05;margin:0;font-weight:600}
+h2{font-size:clamp(24px,3.4vw,38px);margin-bottom:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.mute{color:var(--mute)}
+button,label.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,label.btn:focus-within{outline:2px solid var(--col);outline-offset:2px}
+section{padding:46px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:26px 0 6px;display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+header h1{font-size:clamp(34px,5.6vw,56px);font-weight:800}
+header h1 span{background:linear-gradient(90deg,var(--col),#ffc04d 35%,#7ad97a 55%,var(--gry) 70%,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{max-width:560px;margin:8px 0 0;font-size:17px}
+#status{font-size:14px;display:flex;align-items:center;gap:10px}
+#status .pb{width:150px;height:6px;border-radius:3px;background:#ffffff14;overflow:hidden}
+#status .pb i{display:block;height:100%;width:0;background:var(--gry);transition:width .2s}
+</style>
+<header class="wrap">
+  <div>
+    <h1>Chromatic<span>Mind</span></h1>
+    <p class="mute">Take the color out of a scene and see what four trained models think viewers would feel. Everything runs here, in your browser.</p>
+  </div>
+  <div id="status" role="status"><span class="pb"><i id="pbar"></i></span><span id="stxt">Loading models…</span></div>
+</header>
+
+<style>
+#hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;padding-top:18px}
+@media(max-width:880px){#hero{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/10;touch-action:pan-y}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage.over{outline:3px dashed var(--col);outline-offset:-10px}
+#wipe{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+#handle{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none;box-shadow:0 0 12px #0008}
+#handle::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;border-radius:50%;background:#fff;color:#17131c;display:grid;place-items:center;font-size:18px}
+.tag{position:absolute;top:12px;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:600;pointer-events:none}
+#tagC{left:12px;background:var(--col);color:#17131c}#tagG{right:12px;background:var(--gry);color:#17131c}
+#credit{position:absolute;left:12px;bottom:10px;font-size:12px;color:#fffc;text-shadow:0 1px 3px #000;pointer-events:none}
+#strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 6px}
+#strip button{flex:none;scroll-snap-align:start;padding:0;width:104px;height:64px;border-radius:10px;overflow:hidden;position:relative;border:2px solid transparent}
+#strip button[aria-pressed=true]{border-color:var(--col);background:none}
+#strip img{width:100%;height:100%;object-fit:cover;display:block}
+#strip i{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-radius:50%;background:var(--col);box-shadow:0 0 0 2px #17131c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.4em;align-items:center;gap:10px}
+.sl output{text-align:right;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:40px;accent-color:var(--col)}
+#remix{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 16px;margin-top:12px}
+#remix h3{font-size:15px;margin:6px 0 2px}
+</style>
+<main class="wrap">
+<div id="hero">
+  <div>
+    <div id="stage" aria-label="Scene: color on the left, grayscale on the right">
+      <canvas id="cv" width="1280" height="800"></canvas>
+      <span class="tag" id="tagC">color</span><span class="tag" id="tagG">grayscale</span>
+      <span id="handle"></span>
+      <input id="wipe" type="range" min="0" max="100" value="50" aria-label="Move the divider between color and grayscale">
+      <span id="credit"></span>
+    </div>
+    <div id="strip" aria-label="Film stills"></div>
+    <div class="row">
+      <label class="btn">Upload your photo<input id="file" type="file" accept="image/*" hidden></label>
+      <button id="biggest" type="button">Largest shift</button>
+      <span class="mute" style="font-size:13px">or drop an image on the scene · coral dot = ensemble changed its mind in grayscale</span>
+    </div>
+    <div id="remix">
+      <h3>Remix the colors</h3>
+      <div class="sl"><label for="hue">Hue shift</label><input id="hue" type="range" min="-180" max="180" value="0"><output id="hueO">0°</output></div>
+      <div class="sl"><label for="sat">Saturation</label><input id="sat" type="range" min="0" max="200" value="100"><output id="satO">1.00×</output></div>
+      <div class="sl"><label for="bri">Brightness</label><input id="bri" type="range" min="30" max="160" value="100"><output id="briO">1.00×</output></div>
+      <div class="sl"><label for="wrm">Cool ↔ warm</label><input id="wrm" type="range" min="-100" max="100" value="0"><output id="wrmO">0.00</output></div>
+      <div class="row"><button id="reset" type="button">Reset</button><span class="mute" style="font-size:13px">ANFIS reacts instantly; the three scene models update when you let go.</span></div>
+    </div>
+  </div>
+
+<style>
+#panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#tabs button{padding:0 6px;justify-content:center;font-size:14px}
+#verdict{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:18px 0 6px}
+#verdict div{border-radius:14px;padding:10px 12px}
+#verdict small{display:block;font-size:12px;font-weight:600;color:#17131c;opacity:.75}
+#verdict b{font-family:Unbounded;font-size:clamp(20px,2.6vw,28px);font-weight:600;color:#17131c;display:block;line-height:1.1}
+#verdict span{font-size:15px;color:#17131c}
+#vc{background:var(--col)}#vg{background:var(--gry)}
+#arrow{font-size:26px;text-align:center}
+#flip{font-size:14px;margin:4px 0 10px;min-height:22px}
+.pair{display:grid;grid-template-columns:5.4em minmax(0,1fr) 6.6em;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.pair .t{display:grid;gap:3px}
+.pair .t i{display:block;height:9px;border-radius:5px;transition:width .4s}
+.pair .t i:first-child{background:var(--col)}.pair .t i:last-child{background:var(--gry)}
+.pair b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+#allm{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}
+#allm td,#allm th{padding:7px 4px;border-top:1px solid var(--line);text-align:left}
+#allm th{color:var(--mute);font-weight:500;font-size:12px}
+#allm td.n{text-align:right;font-variant-numeric:tabular-nums}
+.chg{color:var(--col);font-weight:600}
+</style>
+  <div id="panel">
+    <div id="tabs" role="group" aria-label="Model"></div>
+    <div id="verdict"><div id="vc"><small>in color</small><b id="vcE">—</b><span id="vcP"></span></div><div id="arrow">→</div><div id="vg"><small>in grayscale</small><b id="vgE">—</b><span id="vgP"></span></div></div>
+    <div id="flip" class="mute"></div>
+    <div id="bars"></div>
+    <table id="allm"><thead><tr><th>Model</th><th>Color</th><th>Gray</th><th style="text-align:right">Shift (JSD)</th></tr></thead><tbody id="allb"></tbody></table>
+    <p class="mute" style="font-size:12px;margin:10px 0 0">Bars estimate how viewers would split their votes across the seven Emotion6 options. Models trained on Emotion6 by the team.</p>
+  </div>
+</div>
+</main>
+
+<style>
+#fz .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;margin-top:16px}
+@media(max-width:880px){#fz .grid{grid-template-columns:minmax(0,1fr)}}
+.mf{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.mf h3{font-size:15px;display:flex;justify-content:space-between;font-family:Inter;font-weight:600}
+.mf svg{width:100%;height:96px;display:block}
+#cube{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#cube .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#cube .c{aspect-ratio:1;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:600;color:#17131c;transition:opacity .3s,transform .3s}
+#cube h4{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--mute)}
+.ax{font-size:12px;color:var(--mute);margin-top:6px}
+#top3{margin:16px 0 0;padding:0;list-style:none}
+#top3 li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:8px;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+#top3 b{font-variant-numeric:tabular-nums}
+</style>
+<section id="fz" class="wrap">
+  <h2>Inside the color-only model</h2>
+  <p class="mute" style="max-width:760px;margin:0">ANFIS sees three numbers per image. Each one belongs partly to low, medium and high; 3 × 3 × 3 = 27 rules combine them. Coral marks the color image, teal its grayscale copy.</p>
+  <div class="grid">
+    <div id="mfs"></div>
+    <div>
+      <div id="cube"></div>
+      <div class="ax">Each square is one rule: rows = saturation (low → high), columns = warmth (low → high). Brightness of the square = how strongly the color image fires it; its color = the emotion the rule pushes toward.</div>
+      <ul id="top3"></ul>
+    </div>
+  </div>
+</section>
+
+<style>
+#film .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+@media(max-width:700px){#film .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#film .stats div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+#film .stats b{font-family:Unbounded;font-size:40px;font-weight:600;line-height:1;display:block}
+#film .stats b small{font-size:16px;color:var(--mute);font-family:Inter}
+#film .stats i{display:block;height:6px;border-radius:3px;background:var(--col);margin:10px 0 6px}
+#fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#fgrid button{padding:0;flex-direction:column;align-items:stretch;overflow:hidden;height:auto;text-align:left}
+#fgrid img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+#fgrid span{display:flex;gap:5px;padding:7px 9px;align-items:center;font-size:12px;color:var(--mute)}
+#fgrid em{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--mute);flex:none}
+#fgrid em.on{background:var(--col);border-color:var(--col)}
+</style>
+<section id="film" class="wrap">
+  <h2>The film test: who changes their mind?</h2>
+  <p class="mute" style="max-width:780px;margin:0">Thirty frames from three open movies, each judged in color and in grayscale. The number is how many frames got a different top emotion once color was removed (recorded run).</p>
+  <div class="stats" id="fstats"></div>
+  <div id="fgrid"></div>
+  <p class="mute" style="font-size:13px">Dots under each frame, left to right: ANFIS, ResNet-18, Hybrid, Ensemble. Filled = top emotion changed. These frames have no viewer ratings, so this measures sensitivity to color, not correctness.</p>
+</section>
+
+<style>
+#found .bars{display:grid;gap:10px;margin-top:14px;max-width:820px}
+#found .b{display:grid;grid-template-columns:11em minmax(0,1fr) 4em;gap:12px;align-items:center}
+#found .b span:nth-child(2){height:26px;border-radius:8px;background:#ffffff10;overflow:hidden;position:relative}
+#found .b span:nth-child(2) i{position:absolute;inset:0 auto 0 0;border-radius:8px}
+#found .b b{text-align:right;font-variant-numeric:tabular-nums}
+#found .kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:700px){#found .kp{grid-template-columns:minmax(0,1fr)}}
+#found .kp div{border-left:3px solid var(--gry);padding:4px 0 4px 14px}
+#found .kp b{font-family:Unbounded;font-size:30px;font-weight:600;display:block}
+footer{padding:50px 0 60px;font-size:13px;color:var(--mute)}
+footer a{color:var(--ink)}
+</style>
+<section id="found" class="wrap">
+  <h2>What the study found</h2>
+  <p class="mute" style="max-width:760px;margin:0">Accuracy on the Emotion6 test set (295 photos): share of photos where the model’s top emotion matched the viewers’ most common one.</p>
+  <div class="bars" id="accb"></div>
+  <div class="kp">
+    <div><b>−9.3%</b><span class="mute">JSD gap to viewers’ vote shares, ensemble vs. ResNet-18 crop (95% CI 0.0043–0.0151)</span></div>
+    <div><b>±1 photo</b><span class="mute">what adding fuzzy rules to ResNet-18 changed: +1 on Emotion6, −1 on ArtPhoto</span></div>
+    <div><b>18 vs 7</b><span class="mute">frames where ANFIS vs. the ensemble flipped its top emotion in grayscale</span></div>
+  </div>
+</section>
+<footer class="wrap">
+  <p>Film stills: <i>Big Buck Bunny</i> © 2008 Blender Foundation (CC BY 3.0) · <i>Sintel</i> © 2010 Blender Foundation (CC BY 3.0) · <i>Elephants Dream</i> © 2006 Blender Foundation / Netherlands Media Art Institute (CC BY 2.5). Grayscale versions are generated in the page.</p>
+  <p>Models: ANFIS (Jang, 1993), ResNet-18 with ImageNet-1K weights (He et al., 2016), trained on Emotion6 (Peng et al., CVPR 2015). Runs with ONNX Runtime Web; the browser port reproduces the recorded film-test outputs. Uploaded photos never leave your device.</p>
+  <p>ChromaticMind · Rabchenyuk Alina, Baktygerey Kamshat · KBTU, Fundamentals of AI, Fall 2026.</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="pre.js"></script>
+<script src="ort/ort.wasm.min.js"></script>
+<script>
+{
+const EMO = CM.CLASSES;
+const EC = {anger:"#ff4d5e",disgust:"#8bc34a",fear:"#a571ff",joy:"#ffc94d",sadness:"#4aa3ff",surprise:"#ff8f3d",neutral:"#a9a3b5"};
+const MODELS = [["anfis","ANFIS"],["resnet","ResNet-18"],["hybrid","Hybrid"],["ensemble","Ensemble"]];
+const $ = id => document.getElementById(id);
+const pct = x => (x * 100).toFixed(0) + "%";
+let session = null, mi = 3, src = null, cur = null, res = null, busy = false, again = false, frameId = null;
+
+// ---------- model loading ----------
+async function loadModel() {
+  try {
+    const r = await fetch("model.onnx"); const total = +r.headers.get("content-length") || 23497539;
+    const reader = r.body.getReader(), chunks = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length;
+      $("pbar").style.width = Math.min(100, got / total * 100) + "%"; $("stxt").textContent = `Loading models… ${Math.round(got / total * 100)}%`; }
+    const buf = new Uint8Array(got); let o = 0; for (const c of chunks) { buf.set(c, o); o += c.length; }
+    ort.env.wasm.wasmPaths = new URL("ort/", location.href).href; ort.env.wasm.numThreads = 1;
+    $("stxt").textContent = "Starting the network…";
+    session = await ort.InferenceSession.create(buf, { executionProviders: ["wasm"] });
+    $("stxt").textContent = "4 models ready"; $("pbar").style.width = "100%";
+    runDeep();
+  } catch (e) { $("stxt").textContent = "Scene models could not load here — ANFIS still works. (" + e.message + ")"; }
+}
+
+// ---------- image handling ----------
+function remix(img) {
+  const hue = +$("hue").value / 360, sat = +$("sat").value / 100, bri = +$("bri").value / 100, wrm = +$("wrm").value / 100;
+  if (!hue && sat === 1 && bri === 1 && !wrm) return img;
+  const d = new Uint8Array(img.d.length);
+  for (let i = 0; i < d.length; i += 3) {
+    const r = img.d[i] / 255, g = img.d[i + 1] / 255, b = img.d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
+    let h = 0; if (dl) { h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4; h /= 6; }
+    h = ((h + hue) % 1 + 1) % 1; const s = Math.min(1, (mx ? dl / mx : 0) * sat), v = Math.min(1, mx * bri);
+    const k = Math.floor(h * 6), f = h * 6 - k, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+    let [R, G, B] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][k % 6];
+    R *= 1 + .25 * wrm; B *= 1 - .25 * wrm;
+    d[i] = Math.max(0, Math.min(255, Math.round(R * 255))); d[i + 1] = Math.max(0, Math.min(255, Math.round(G * 255))); d[i + 2] = Math.max(0, Math.min(255, Math.round(B * 255)));
+  }
+  return { w: img.w, h: img.h, d };
+}
+function toRGB(canvas) {
+  const id = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data, d = new Uint8Array(canvas.width * canvas.height * 3);
+  for (let i = 0, j = 0; i < id.length; i += 4, j += 3) { d[j] = id[i]; d[j + 1] = id[i + 1]; d[j + 2] = id[i + 2]; }
+  return { w: canvas.width, h: canvas.height, d };
+}
+async function loadImage(blobOrUrl, credit, id) {
+  const bmp = await createImageBitmap(typeof blobOrUrl === "string" ? await (await fetch(blobOrUrl)).blob() : blobOrUrl);
+  const s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(bmp, 0, 0, c.width, c.height);
+  src = toRGB(c); frameId = id || null; $("credit").textContent = credit || "your photo · stays on this device";
+  document.querySelectorAll("#strip button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === frameId));
+  refresh(true);
+}
+const view = $("cv"), vx = view.getContext("2d");
+let colorBmp = null, grayBmp = null;
+function rgbToCanvas(img) { const c = document.createElement("canvas"); c.width = img.w; c.height = img.h; const id = c.getContext("2d").createImageData(img.w, img.h);
+  for (let i = 0, j = 0; j < img.d.length; i += 4, j += 3) { id.data[i] = img.d[j]; id.data[i + 1] = img.d[j + 1]; id.data[i + 2] = img.d[j + 2]; id.data[i + 3] = 255; }
+  c.getContext("2d").putImageData(id, 0, 0); return c; }
+function drawStage() {
+  if (!colorBmp) return;
+  const W = view.width, H = view.height, s = Math.min(W / colorBmp.width, H / colorBmp.height), dw = colorBmp.width * s, dh = colorBmp.height * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  const split = W * (+$("wipe").value / 100);
+  vx.fillStyle = "#000"; vx.fillRect(0, 0, W, H);
+  vx.save(); vx.beginPath(); vx.rect(0, 0, split, H); vx.clip(); vx.drawImage(colorBmp, ox, oy, dw, dh); vx.restore();
+  vx.save(); vx.beginPath(); vx.rect(split, 0, W - split, H); vx.clip(); vx.drawImage(grayBmp, ox, oy, dw, dh); vx.restore();
+  $("handle").style.left = $("wipe").value + "%";
+}
+
+// ---------- prediction ----------
+function refresh(deep) {
+  if (!src) return;
+  cur = remix(src); const g = CM.gray(cur);
+  colorBmp = rgbToCanvas(cur); grayBmp = rgbToCanvas(g); drawStage();
+  const fc = CM.colorFeatures(cur), fg = CM.colorFeatures(g);
+  const ac = CM.anfisParts(ANFIS, fc), ag = CM.anfisParts(ANFIS, fg);
+  res = Object.assign(res && !deep ? res : {}, { fc, fg, ac, ag });
+  res.color = res.color || {}; res.gray = res.gray || {};
+  res.color.anfis = ac.probs; res.gray.anfis = ag.probs;
+  if (deep) { delete res.color.resnet; delete res.color.hybrid; delete res.color.ensemble; delete res.gray.resnet; delete res.gray.hybrid; delete res.gray.ensemble; }
+  render(); drawFuzzy();
+  if (deep) runDeep();
+}
+async function infer(img, feats) {
+  const out = await session.run({ color: new ort.Tensor("float32", feats, [1, 16]),
+    crop: new ort.Tensor("float32", CM.centerCrop(img), [1, 3, 224, 224]), whole: new ort.Tensor("float32", CM.wholeView(img), [1, 3, 224, 224]) });
+  const p = out.probs.data, row = k => Array.from(p.slice(k * 7, k * 7 + 7));
+  return { anfis: row(0), resnet: row(1), hybrid: row(2), ensemble: row(3) };
+}
+async function runDeep() {
+  if (!session || !cur) return;
+  if (busy) { again = true; return; }
+  busy = true; $("stxt").textContent = "Thinking…";
+  try {
+    await new Promise(r => setTimeout(r, 30));
+    const g = CM.gray(cur), a = await infer(cur, res.fc), b = await infer(g, res.fg);
+    Object.assign(res.color, a); Object.assign(res.gray, b); render();
+    $("stxt").textContent = "4 models ready";
+  } catch (e) { $("stxt").textContent = "Inference error: " + e.message; }
+  busy = false; if (again) { again = false; runDeep(); }
+}
+function top(p) { let k = 0; p.forEach((v, i) => { if (v > p[k]) k = i; }); return k; }
+function render() {
+  const key = MODELS[mi][0], pc = res.color[key], pg = res.gray[key];
+  $("tabs").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", i === mi));
+  if (!pc || !pg) {
+    $("vcE").textContent = "…"; $("vgE").textContent = "…"; $("vcP").textContent = $("vgP").textContent = "";
+    $("flip").textContent = session ? "running the scene model…" : "waiting for the scene models to load…"; $("bars").innerHTML = "";
+  } else {
+    const a = top(pc), b = top(pg);
+    $("vcE").textContent = EMO[a]; $("vcP").textContent = pct(pc[a]); $("vgE").textContent = EMO[b]; $("vgP").textContent = pct(pg[b]);
+    const j = CM.jsd(pc, pg);
+    $("flip").innerHTML = a !== b ? `<span class="chg">Removing color changed this model’s answer.</span> Shift ${j.toFixed(3)}` : `Same top emotion in both versions · shift ${j.toFixed(3)}`;
+    $("bars").innerHTML = EMO.map((e, i) => `<div class="pair"><span style="color:${EC[e]}">${e}</span><span class="t"><i style="width:${(pc[i] * 100).toFixed(1)}%"></i><i style="width:${(pg[i] * 100).toFixed(1)}%"></i></span><b>${pct(pc[i])} · ${pct(pg[i])}</b></div>`).join("");
+  }
+  $("allb").innerHTML = MODELS.map(([k, n]) => { const c = res.color[k], g = res.gray[k];
+    if (!c || !g) return `<tr><td>${n}</td><td class="mute">…</td><td class="mute">…</td><td class="n mute">…</td></tr>`;
+    const a = top(c), b = top(g);
+    return `<tr><td>${n}</td><td style="color:${EC[EMO[a]]}">${EMO[a]}</td><td style="color:${EC[EMO[b]]}" class="${a !== b ? "chg" : ""}">${EMO[b]}${a !== b ? " ⟲" : ""}</td><td class="n">${CM.jsd(c, g).toFixed(3)}</td></tr>`; }).join("");
+}
+
+// ---------- fuzzy views ----------
+const FN = ["Brightness (lightness)", "Saturation", "Warmth"], LV = ["low", "medium", "high"];
+function drawFuzzy() {
+  const A = res.ac;
+  $("mfs").innerHTML = [0, 1, 2].map(d => {
+    const W = 600, H = 96, X = v => 10 + v * (W - 20), Y = m => H - 14 - m * (H - 24);
+    let paths = "";
+    [0, 1, 2].forEach(l => { let p = ""; for (let i = 0; i <= 120; i++) { const v = i / 120, m = Math.exp(-.5 * ((v - A.centers[d][l]) / A.sigma[d][l]) ** 2); p += (i ? "L" : "M") + X(v).toFixed(1) + "," + Y(m).toFixed(1); }
+      paths += `<path d="${p}" fill="none" stroke="${["#6d6380", "#b0a8bb", "#f4efe6"][l]}" stroke-width="2"/><text x="${X(A.centers[d][l])}" y="9" fill="#b0a8bb" font-size="11" text-anchor="middle" dy="2">${LV[l]}</text>`; });
+    const mk = (v, c) => `<line x1="${X(v)}" x2="${X(v)}" y1="12" y2="${H - 14}" stroke="${c}" stroke-width="3"/><circle cx="${X(v)}" cy="${H - 14}" r="5" fill="${c}"/>`;
+    return `<div class="mf"><h3><span>${FN[d]}</span><span class="mute" style="font-weight:500">${res.fc[d].toFixed(2)} → ${res.fg[d].toFixed(2)}</span></h3><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${paths}${mk(Math.min(1, res.fg[d]), "#3ecfb2")}${mk(Math.min(1, res.fc[d]), "#ff6a4d")}</svg></div>`;
+  }).join("");
+  const mx = Math.max(...A.strength);
+  $("cube").innerHTML = [0, 1, 2].map(L => `<div><h4>brightness ${LV[L]}</h4><div class="g">${[2, 1, 0].map(S => [0, 1, 2].map(Wm => {
+    const r = ANFIS.grid.findIndex(g => g[0] === L && g[1] === S && g[2] === Wm), v = A.ruleVotes[r], t = top(v), a = A.strength[r] / mx;
+    return `<div class="c" title="brightness ${LV[L]}, saturation ${LV[S]}, warmth ${LV[Wm]} → ${EMO[t]} (firing ${(A.strength[r] * 100).toFixed(1)}%)" style="background:${EC[EMO[t]]};opacity:${(.12 + .88 * a).toFixed(2)};transform:scale(${(.82 + .18 * a).toFixed(2)})">${a > .35 ? EMO[t].slice(0, 3) : ""}</div>`; }).join("")).join("")}</div></div>`).join("");
+  const order = A.strength.map((w, r) => [w, r]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+  $("top3").innerHTML = order.map(([w, r]) => { const g = ANFIS.grid[r], t = top(A.ruleVotes[r]);
+    return `<li><span>brightness <b>${LV[g[0]]}</b> · saturation <b>${LV[g[1]]}</b> · warmth <b>${LV[g[2]]}</b> → <span style="color:${EC[EMO[t]]};font-weight:600">${EMO[t]}</span></span><b>${(w * 100).toFixed(0)}%</b></li>`; }).join("");
+}
+
+// ---------- film strip, grid, stats ----------
+const credit = f => `${f.film} · ${Math.floor(f.t / 60)}:${String(f.t % 60).padStart(2, "0")} · CC BY Blender Foundation`;
+$("strip").innerHTML = FILMS.map(f => `<button type="button" data-id="${f.id}" aria-label="${f.film} at ${f.t} s" aria-pressed="false"><img src="frames/${f.id}.jpg" alt="" loading="lazy">${f.ensemble[0] !== f.ensemble[1] ? "<i></i>" : ""}</button>`).join("");
+$("fgrid").innerHTML = FILMS.map(f => `<button type="button" data-id="${f.id}"><img src="frames/${f.id}.jpg" alt="${f.film} at ${f.t} s" loading="lazy"><span>${MODELS.map(([k]) => `<em class="${f[k][0] !== f[k][1] ? "on" : ""}"></em>`).join("")}&nbsp;${({"Big Buck Bunny":"Bunny","Sintel":"Sintel","Elephants Dream":"Elephants"})[f.film]} ${Math.floor(f.t / 60)}:${String(f.t % 60).padStart(2, "0")}</span></button>`).join("");
+const pick = id => { const f = FILMS.find(x => x.id === id); loadImage(`frames/${id}.jpg`, credit(f), id); };
+document.querySelectorAll("#strip button,#fgrid button").forEach(b => b.addEventListener("click", () => { pick(b.dataset.id); if (b.closest("#fgrid")) $("stage").scrollIntoView({ behavior: "smooth", block: "center" }); }));
+$("fstats").innerHTML = MODELS.map(([k, n]) => { const c = FILMS.filter(f => f[k][0] !== f[k][1]).length;
+  return `<div><b>${c}<small> / 30</small></b><i style="width:${c / 30 * 100}%"></i><span class="mute">${n}</span></div>`; }).join("");
+const ACC = [["Color ANFIS", 38.31, "#ff6a4d"], ["ResNet-18 crop", 54.58, "#6d6380"], ["Hybrid", 54.92, "#a571ff"], ["Whole-frame ensemble", 55.93, "#3ecfb2"], ["Always “joy” (baseline)", 96 / 295 * 100, "#4a4255"]];
+$("accb").innerHTML = ACC.map(([n, v, c]) => `<div class="b"><span>${n}</span><span><i style="width:${v}%;background:${c}"></i></span><b>${v.toFixed(1)}%</b></div>`).join("");
+const biggest = FILMS.reduce((a, f) => f.ensemble[2] > a.ensemble[2] ? f : a);
+$("biggest").addEventListener("click", () => { mi = 3; pick(biggest.id); });
+
+// ---------- controls ----------
+$("tabs").innerHTML = MODELS.map(([, n], i) => `<button type="button" aria-pressed="${i === mi}">${n}</button>`).join("");
+$("tabs").querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => { mi = i; render(); }));
+$("wipe").addEventListener("input", drawStage);
+const fmt = { hue: v => v + "°", sat: v => (v / 100).toFixed(2) + "×", bri: v => (v / 100).toFixed(2) + "×", wrm: v => (v / 100).toFixed(2) };
+let raf = 0, deepT = 0;
+["hue", "sat", "bri", "wrm"].forEach(k => {
+  $(k).addEventListener("input", () => { $(k + "O").textContent = fmt[k]($(k).value); cancelAnimationFrame(raf); raf = requestAnimationFrame(() => refresh(false));
+    clearTimeout(deepT); deepT = setTimeout(() => { delete res.color.resnet; refresh(true); }, 450); });
+  $(k + "O").textContent = fmt[k]($(k).value);
+});
+$("reset").addEventListener("click", () => { [["hue", 0], ["sat", 100], ["bri", 100], ["wrm", 0]].forEach(([k, v]) => { $(k).value = v; $(k + "O").textContent = fmt[k](v); }); refresh(true); });
+$("file").addEventListener("change", e => e.target.files[0] && loadImage(e.target.files[0]));
+const st = $("stage");
+st.addEventListener("dragover", e => { e.preventDefault(); st.classList.add("over"); });
+st.addEventListener("dragleave", () => st.classList.remove("over"));
+st.addEventListener("drop", e => { e.preventDefault(); st.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith("image/")) loadImage(f); });
+
+pick(biggest.id);
+loadModel();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#hue,#sat,#bri,#wrm,#wipe').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
